@@ -1,0 +1,2887 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Windows 11 Glass Theme Studio v2 — Interactive Desktop Preview</title>
+<style>
+  :root {
+    --blur: 24px;
+    --sat: 165%;
+    --grain: 0.035;
+    --glass-rgb: 18, 22, 32;
+    --glass-alpha: 0.46;
+    --glass-elevated-alpha: 0.62;
+    --glass-card-alpha: 0.30;
+    --border-alpha: 0.16;
+    --specular-alpha: 0.30;
+    --text-primary: rgba(248, 250, 255, 0.96);
+    --text-secondary: rgba(220, 228, 245, 0.74);
+    --text-muted: rgba(195, 206, 228, 0.52);
+    --accent: #6da3ff;
+    --accent-rgb: 109, 163, 255;
+    --radius-win: 16px;
+    --radius-dock: 18px;
+    --radius-card: 14px;
+    --shadow-win: 0 26px 68px rgba(0, 0, 0, 0.48), 0 4px 16px rgba(0, 0, 0, 0.24);
+    --hover-bg: rgba(255, 255, 255, 0.09);
+    --active-bg: rgba(255, 255, 255, 0.15);
+    --divider: rgba(255, 255, 255, 0.10);
+    --brightness: 1;
+    --font-ui: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
+    --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-ui);
+    color: var(--text-primary);
+    background: #0a0d14;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Custom Minimal Sharp Cursor Option */
+  body.minimal-cursor, body.minimal-cursor * {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24'%3E%3Cpath d='M4 3l14.5 9.2-6.4 1.5-3.2 5.8L4 3z' fill='%23ffffff' stroke='%230f172a' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 3 2, auto;
+  }
+  body.minimal-cursor button, body.minimal-cursor .ctx-item, body.minimal-cursor .nav-item, body.minimal-cursor .file-card, body.minimal-cursor .app-tile {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24'%3E%3Cpath d='M4 3l14.5 9.2-6.4 1.5-3.2 5.8L4 3z' fill='%236da3ff' stroke='%23ffffff' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 3 2, pointer;
+  }
+
+  /* ================= WALLPAPER LAYER ================= */
+  #desktop-stage {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    filter: brightness(var(--brightness));
+    transition: filter 0.25s ease;
+  }
+
+  #wallpaper-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+  }
+
+  #custom-wallpaper {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 1;
+    display: none;
+  }
+
+  .wallpaper-vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 42%, transparent 45%, rgba(0, 0, 0, 0.26) 100%);
+  }
+
+  /* ================= 3-TIER OPTICAL GLASS PRIMITIVES + MICRO-NOISE ================= */
+  .glass, .glass-elevated, .glass-subtle {
+    position: relative;
+  }
+
+  /* Optical Frosted Micro-Noise Grain */
+  .glass::before, .glass-elevated::before, .glass-subtle::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: var(--grain);
+    z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 160px 160px;
+  }
+
+  .glass > *, .glass-elevated > *, .glass-subtle > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Tier 2: Windows & Taskbar (Balanced crisp readability) */
+  .glass {
+    background: rgba(var(--glass-rgb), var(--glass-alpha));
+    backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+    -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+    border: 1px solid rgba(255, 255, 255, var(--border-alpha));
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, var(--specular-alpha)),
+      inset 0 0 0 0.5px rgba(255, 255, 255, calc(var(--border-alpha) * 0.5)),
+      var(--shadow-win);
+  }
+
+  /* Tier 3: Popups, Start Menu, Spotlight, Studio (Deepest contrast & richest frost) */
+  .glass-elevated {
+    background: rgba(var(--glass-rgb), var(--glass-elevated-alpha));
+    backdrop-filter: blur(calc(var(--blur) + 10px)) saturate(calc(var(--sat) + 20%));
+    -webkit-backdrop-filter: blur(calc(var(--blur) + 10px)) saturate(calc(var(--sat) + 20%));
+    border: 1px solid rgba(255, 255, 255, calc(var(--border-alpha) + 0.06));
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, calc(var(--specular-alpha) + 0.08)),
+      0 30px 80px rgba(0, 0, 0, 0.54),
+      0 6px 20px rgba(0, 0, 0, 0.28);
+  }
+
+  /* Tier 1: Desktop Widgets (Lightest, airiest translucency) */
+  .glass-subtle {
+    background: rgba(var(--glass-rgb), var(--glass-card-alpha));
+    backdrop-filter: blur(calc(var(--blur) * 0.72)) saturate(var(--sat));
+    -webkit-backdrop-filter: blur(calc(var(--blur) * 0.72)) saturate(var(--sat));
+    border: 1px solid rgba(255, 255, 255, var(--border-alpha));
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, var(--specular-alpha)),
+      0 12px 32px rgba(0, 0, 0, 0.20);
+  }
+
+  body.light-glass .glass,
+  body.light-glass .glass-elevated,
+  body.light-glass .glass-subtle {
+    border-color: rgba(255, 255, 255, calc(var(--border-alpha) + 0.36));
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.84),
+      0 22px 54px rgba(18, 30, 56, 0.15),
+      0 2px 10px rgba(18, 30, 56, 0.07);
+  }
+
+  /* Gaming Mode: ultra-low GPU overhead simulation */
+  body.gaming-mode .glass,
+  body.gaming-mode .glass-elevated,
+  body.gaming-mode .glass-subtle {
+    backdrop-filter: blur(4px) saturate(110%) !important;
+    -webkit-backdrop-filter: blur(4px) saturate(110%) !important;
+  }
+
+  /* Presentation Mode: spotless screen */
+  body.presentation-mode #top-pill,
+  body.presentation-mode #widgets-layer,
+  body.presentation-mode #desktop-icons {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  #presentation-exit {
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-50px);
+    z-index: 200;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+  }
+
+  body.presentation-mode #presentation-exit {
+    transform: translateX(-50%) translateY(0);
+    opacity: 0.78;
+    pointer-events: auto;
+  }
+  body.presentation-mode #presentation-exit:hover { opacity: 1; }
+
+  /* ================= TOP MINIMAL STATUS PILL ================= */
+  .top-pill {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    transition: opacity 0.25s ease;
+  }
+
+  .top-pill strong { color: var(--text-primary); font-weight: 600; }
+  .top-pill .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+  body.gaming-mode .top-pill .dot { background: #4ade80; box-shadow: 0 0 10px #4ade80; }
+
+  .pill-btn {
+    border: 1px solid var(--divider);
+    background: var(--hover-bg);
+    color: var(--text-primary);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .pill-btn:hover { background: var(--active-bg); }
+  .pill-btn.accent {
+    background: rgba(var(--accent-rgb), 0.26);
+    border-color: rgba(var(--accent-rgb), 0.52);
+  }
+
+  .kbd {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid var(--divider);
+    color: var(--text-secondary);
+  }
+
+  /* ================= FLOATING GLASS LAUNCHER (ALT + SPACE) ================= */
+  #spotlight-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 140;
+    background: rgba(0, 0, 0, 0.18);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 15vh;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+  }
+
+  #spotlight-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  #spotlight-box {
+    width: min(580px, 92vw);
+    border-radius: 20px;
+    overflow: hidden;
+    transform: translateY(-14px) scale(0.97);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  #spotlight-backdrop.open #spotlight-box {
+    transform: translateY(0) scale(1);
+  }
+
+  .spot-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  #spot-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text-primary);
+    font-size: 16px;
+    font-weight: 400;
+    font-family: var(--font-ui);
+    user-select: text;
+  }
+  #spot-input::placeholder { color: var(--text-muted); }
+
+  .spot-results {
+    max-height: 310px;
+    overflow-y: auto;
+    padding: 8px;
+  }
+
+  .spot-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+
+  .spot-item:hover, .spot-item.selected {
+    background: rgba(var(--accent-rgb), 0.20);
+  }
+
+  .spot-item-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .spot-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--hover-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: var(--accent);
+  }
+
+  .spot-title { font-size: 13px; font-weight: 500; }
+  .spot-sub { font-size: 11px; color: var(--text-secondary); }
+
+  .spot-footer {
+    padding: 8px 16px;
+    border-top: 1px solid var(--divider);
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* ================= DESKTOP WIDGETS LAYER ================= */
+  #widgets-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  .widget {
+    position: absolute;
+    pointer-events: auto;
+    border-radius: var(--radius-card);
+    padding: 15px 17px;
+    cursor: grab;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .widget:active { cursor: grabbing; }
+  .widget.hidden-widget { opacity: 0; pointer-events: none; transform: scale(0.96); }
+
+  /* Hero Typography Clock */
+  .widget-clock {
+    top: 52px;
+    left: 42px;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 6px 10px;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.36);
+  }
+  .widget-clock::before { display: none; }
+  body.light-glass .widget-clock { text-shadow: 0 2px 18px rgba(255, 255, 255, 0.55); }
+
+  .clock-time {
+    font-size: 62px;
+    font-weight: 200;
+    letter-spacing: -2.5px;
+    line-height: 1;
+  }
+
+  .clock-date {
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .clock-greeting {
+    margin-top: 3px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Telemetry Widget (ASUS TUF A15) */
+  .widget-sys {
+    top: 184px;
+    left: 42px;
+    width: 268px;
+  }
+
+  .widget-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 11px;
+  }
+
+  .widget-title {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .widget-badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(var(--accent-rgb), 0.22);
+    color: var(--text-primary);
+    border: 1px solid rgba(var(--accent-rgb), 0.36);
+  }
+
+  .stat-row { margin-bottom: 9px; }
+  .stat-row:last-child { margin-bottom: 0; }
+
+  .stat-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    margin-bottom: 4px;
+  }
+  .stat-meta span:first-child { color: var(--text-secondary); }
+  .stat-meta span:last-child { font-family: var(--font-mono); font-size: 10.5px; }
+
+  .stat-track {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.11);
+    overflow: hidden;
+  }
+  body.light-glass .stat-track { background: rgba(15, 23, 42, 0.11); }
+
+  .stat-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), rgba(var(--accent-rgb), 0.55));
+    transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Media Session Widget */
+  .widget-music {
+    top: 374px;
+    left: 42px;
+    width: 268px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .music-top { display: flex; align-items: center; gap: 12px; }
+
+  .album-art {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, var(--accent), #a78bfa, #38bdf8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+  }
+
+  .eq-bars { display: flex; align-items: flex-end; gap: 3px; height: 16px; }
+  .eq-bar {
+    width: 3px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.92);
+    animation: eqPulse 0.9s ease-in-out infinite alternate;
+  }
+  .eq-bar:nth-child(2) { animation-delay: 0.2s; }
+  .eq-bar:nth-child(3) { animation-delay: 0.45s; }
+  .eq-bar:nth-child(4) { animation-delay: 0.15s; }
+  .paused .eq-bar { animation-play-state: paused; height: 4px !important; }
+  @keyframes eqPulse { 0% { height: 4px; } 100% { height: 16px; } }
+
+  .music-info { overflow: hidden; }
+  .music-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .music-artist { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+  .music-controls { display: flex; align-items: center; justify-content: space-between; }
+  .music-btns { display: flex; align-items: center; gap: 5px; }
+
+  /* Quick Notes / Scratchpad Glass Widget */
+  .widget-notes {
+    top: 506px;
+    left: 42px;
+    width: 268px;
+  }
+
+  .note-area {
+    width: 100%;
+    height: 76px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--divider);
+    border-radius: 10px;
+    padding: 8px 10px;
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    line-height: 1.5;
+    resize: none;
+    outline: none;
+    user-select: text;
+    cursor: text;
+  }
+  body.light-glass .note-area { background: rgba(255, 255, 255, 0.40); }
+  .note-area::placeholder { color: var(--text-muted); }
+
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+  .icon-btn:hover { background: var(--hover-bg); }
+  .icon-btn:active { transform: scale(0.93); }
+  .icon-btn.primary { background: rgba(var(--accent-rgb), 0.25); }
+  .icon-btn.primary:hover { background: rgba(var(--accent-rgb), 0.38); }
+
+  /* Optional Desktop Icons */
+  #desktop-icons {
+    position: absolute;
+    top: 62px;
+    right: 368px;
+    z-index: 9;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+  #desktop-icons.visible { display: flex; }
+
+  .desk-icon {
+    width: 72px;
+    padding: 8px 4px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    font-size: 11px;
+    text-align: center;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+  }
+  .desk-icon:hover { background: var(--hover-bg); }
+
+  /* ================= DEEP-THEMED WINDOWS LAYER ================= */
+  #windows-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  .app-window {
+    position: absolute;
+    pointer-events: auto;
+    border-radius: var(--radius-win);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.2s ease;
+  }
+
+  .app-window.minimized {
+    opacity: 0;
+    transform: translateY(34px) scale(0.95);
+    pointer-events: none;
+  }
+
+  .app-window.maximized {
+    top: 12px !important;
+    left: 12px !important;
+    width: calc(100vw - 24px) !important;
+    height: calc(100vh - 92px) !important;
+  }
+
+  .win-titlebar {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px 0 14px;
+    border-bottom: 1px solid var(--divider);
+    cursor: grab;
+    flex-shrink: 0;
+  }
+  .win-titlebar:active { cursor: grabbing; }
+
+  .win-tabs { display: flex; align-items: center; gap: 6px; height: 100%; }
+  .win-tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .win-tab.active {
+    background: var(--active-bg);
+    color: var(--text-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  .win-controls { display: flex; align-items: center; gap: 4px; }
+  .win-ctrl {
+    width: 32px;
+    height: 26px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .win-ctrl:hover { background: var(--hover-bg); color: var(--text-primary); }
+  .win-ctrl.close:hover { background: rgba(232, 65, 66, 0.85); color: #fff; }
+
+  /* File Explorer Window */
+  #win-explorer {
+    top: 72px;
+    left: 334px;
+    width: 720px;
+    height: 486px;
+  }
+
+  .explorer-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--divider);
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .address-bar {
+    flex: 1;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--divider);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  body.light-glass .address-bar { background: rgba(255, 255, 255, 0.45); }
+
+  .crumb { cursor: pointer; padding: 2px 5px; border-radius: 5px; }
+  .crumb:hover { background: var(--hover-bg); color: var(--text-primary); }
+  .crumb.current { color: var(--text-primary); font-weight: 500; }
+
+  .explorer-search {
+    width: 165px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--divider);
+    padding: 0 10px;
+    color: var(--text-primary);
+    font-size: 12px;
+    outline: none;
+    user-select: text;
+  }
+  .explorer-search::placeholder { color: var(--text-muted); }
+  body.light-glass .explorer-search { background: rgba(255, 255, 255, 0.45); }
+
+  .explorer-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    overflow: hidden;
+  }
+
+  .explorer-sidebar {
+    border-right: 1px solid var(--divider);
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    background: rgba(0, 0, 0, 0.07);
+  }
+  body.light-glass .explorer-sidebar { background: rgba(255, 255, 255, 0.22); }
+
+  .nav-group-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 8px 10px 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    position: relative;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .nav-item:hover { background: var(--hover-bg); color: var(--text-primary); }
+  .nav-item.active { background: var(--active-bg); color: var(--text-primary); font-weight: 500; }
+  .nav-item.active::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 99px;
+    background: var(--accent);
+  }
+
+  .explorer-content { padding: 16px 18px; overflow-y: auto; }
+  .section-heading {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .file-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .file-card {
+    padding: 12px 10px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.03);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.14s ease;
+  }
+  .file-card:hover { background: var(--hover-bg); border-color: var(--divider); transform: translateY(-2px); }
+  .file-card.selected { background: rgba(var(--accent-rgb), 0.22); border-color: rgba(var(--accent-rgb), 0.50); }
+  .file-name { font-size: 12px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-sub { font-size: 10.5px; color: var(--text-muted); }
+
+  .drive-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .drive-card {
+    padding: 11px 13px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--divider);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .explorer-status {
+    height: 28px;
+    padding: 0 14px;
+    border-top: 1px solid var(--divider);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* Glass Terminal Window */
+  #win-terminal {
+    top: 230px;
+    left: 420px;
+    width: 570px;
+    height: 340px;
+  }
+
+  .term-body {
+    flex: 1;
+    padding: 16px 18px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.65;
+    overflow-y: auto;
+  }
+  .term-accent { color: var(--accent); font-weight: 600; }
+  .term-muted { color: var(--text-secondary); }
+  .term-ok { color: #4ade80; }
+  body.light-glass .term-ok { color: #15803d; }
+
+  /* ================= THEME STUDIO (3 CLEAN TABS) ================= */
+  #customizer {
+    position: absolute;
+    top: 52px;
+    right: 18px;
+    width: 342px;
+    max-height: calc(100vh - 134px);
+    display: flex;
+    flex-direction: column;
+    z-index: 70;
+    border-radius: 18px;
+    overflow: hidden;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+  }
+
+  #customizer.collapsed {
+    transform: translateX(370px);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .cust-top {
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--divider);
+    flex-shrink: 0;
+  }
+
+  .cust-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 11px;
+  }
+
+  .cust-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+  .cust-sub { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+  .studio-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    background: rgba(0, 0, 0, 0.16);
+    padding: 3px;
+    border-radius: 10px;
+  }
+  body.light-glass .studio-tabs { background: rgba(15, 23, 42, 0.08); }
+
+  .studio-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 6px 4px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .studio-tab.active {
+    background: var(--active-bg);
+    color: var(--text-primary);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  }
+
+  .cust-scroll {
+    padding: 14px 16px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  .cust-section {
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--divider);
+  }
+  .cust-section:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+
+  .cust-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.65px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .preset-btn {
+    padding: 9px 10px;
+    border-radius: 11px;
+    border: 1px solid var(--divider);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-primary);
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .preset-btn:hover { background: var(--hover-bg); }
+  .preset-btn.active {
+    background: rgba(var(--accent-rgb), 0.22);
+    border-color: rgba(var(--accent-rgb), 0.65);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  }
+  .preset-name { font-size: 12px; font-weight: 600; }
+  .preset-desc { font-size: 10px; color: var(--text-secondary); margin-top: 2px; }
+
+  .slider-group { margin-bottom: 9px; }
+  .slider-group:last-child { margin-bottom: 0; }
+  .slider-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .slider-val { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+
+  input[type="range"] {
+    width: 100%;
+    height: 4px;
+    border-radius: 99px;
+    appearance: none;
+    background: rgba(255, 255, 255, 0.16);
+    outline: none;
+    cursor: pointer;
+  }
+  body.light-glass input[type="range"] { background: rgba(15, 23, 42, 0.16); }
+  input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--accent);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+  }
+
+  .seg-control {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    background: rgba(0, 0, 0, 0.14);
+    padding: 3px;
+    border-radius: 10px;
+  }
+  body.light-glass .seg-control { background: rgba(15, 23, 42, 0.08); }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 6px 4px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .seg-btn.active { background: var(--active-bg); color: var(--text-primary); }
+
+  .swatch-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .swatch {
+    width: 23px;
+    height: 23px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    cursor: pointer;
+    transition: transform 0.14s ease;
+  }
+  .swatch:hover { transform: scale(1.12); }
+  .swatch.active { border-color: #fff; box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.72); }
+
+  .wp-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .wp-thumb {
+    height: 34px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.14s ease;
+  }
+  .wp-thumb:hover { transform: scale(1.06); }
+  .wp-thumb.active { border-color: var(--accent); }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    padding: 5px 0;
+  }
+  .toggle-sub { font-size: 10.5px; color: var(--text-muted); display: block; margin-top: 1px; }
+
+  .switch {
+    position: relative;
+    width: 34px;
+    height: 19px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    cursor: pointer;
+    border: none;
+    flex-shrink: 0;
+    transition: background 0.2s ease;
+  }
+  body.light-glass .switch { background: rgba(15, 23, 42, 0.18); }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2.5px;
+    left: 2.5px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .switch.on { background: var(--accent); }
+  .switch.on::after { transform: translateX(15px); }
+
+  .mode-card {
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--divider);
+    background: rgba(255, 255, 255, 0.035);
+    margin-bottom: 8px;
+  }
+  .mode-card.active-mode {
+    background: rgba(var(--accent-rgb), 0.16);
+    border-color: rgba(var(--accent-rgb), 0.45);
+  }
+
+  .health-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--divider);
+  }
+  .health-item:last-child { border-bottom: none; }
+  .badge-ok {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(74, 222, 128, 0.18);
+    color: #4ade80;
+    border: 1px solid rgba(74, 222, 128, 0.35);
+  }
+  body.light-glass .badge-ok { color: #15803d; background: rgba(21, 128, 61, 0.14); }
+
+  .profile-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--divider);
+    margin-bottom: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .profile-chip:hover { background: var(--hover-bg); }
+
+  .cust-footer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--divider);
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .action-btn {
+    flex: 1;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(var(--accent-rgb), 0.52);
+    background: rgba(var(--accent-rgb), 0.25);
+    color: var(--text-primary);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .action-btn:hover { background: rgba(var(--accent-rgb), 0.38); }
+  .action-btn.ghost {
+    flex: 0 0 auto;
+    border-color: var(--divider);
+    background: rgba(255, 255, 255, 0.05);
+    font-weight: 500;
+  }
+  .action-btn.ghost:hover { background: var(--hover-bg); }
+
+  .upload-btn {
+    margin-top: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 9px;
+    border: 1px dashed var(--divider);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-secondary);
+    font-size: 11px;
+    cursor: pointer;
+    text-align: center;
+    display: block;
+  }
+  .upload-btn:hover { background: var(--hover-bg); color: var(--text-primary); }
+
+  /* ================= START MENU ================= */
+  #start-menu {
+    position: absolute;
+    bottom: 76px;
+    left: 50%;
+    transform: translateX(-50%) translateY(18px) scale(0.97);
+    width: 560px;
+    border-radius: 20px;
+    padding: 20px 22px 16px;
+    z-index: 80;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #start-menu.open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0) scale(1); }
+
+  .start-search {
+    width: 100%;
+    height: 38px;
+    border-radius: 999px;
+    border: 1px solid var(--divider);
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-primary);
+    padding: 0 16px;
+    font-size: 13px;
+    outline: none;
+    margin-bottom: 16px;
+    user-select: text;
+  }
+  body.light-glass .start-search { background: rgba(255, 255, 255, 0.55); }
+  .start-search::placeholder { color: var(--text-muted); }
+
+  .pinned-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 16px; }
+  .app-tile {
+    padding: 10px 6px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.12s ease;
+  }
+  .app-tile:hover { background: var(--hover-bg); transform: translateY(-2px); }
+  .app-tile-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  }
+  .app-tile span { font-size: 11px; color: var(--text-secondary); text-align: center; }
+
+  .start-footer {
+    padding-top: 12px;
+    border-top: 1px solid var(--divider);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  .user-chip { display: flex; align-items: center; gap: 9px; }
+  .avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #a78bfa);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  /* ================= QUICK SETTINGS ================= */
+  #quick-settings {
+    position: absolute;
+    bottom: 76px;
+    right: 18px;
+    width: 336px;
+    border-radius: 18px;
+    padding: 16px;
+    z-index: 80;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(16px) scale(0.97);
+    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #quick-settings.open { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+
+  .qs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .qs-tile {
+    padding: 11px 6px;
+    border-radius: 12px;
+    border: 1px solid var(--divider);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .qs-tile.active { background: rgba(var(--accent-rgb), 0.30); border-color: rgba(var(--accent-rgb), 0.58); }
+
+  /* ================= TASKBAR ================= */
+  #taskbar-wrap {
+    position: absolute;
+    bottom: 12px;
+    left: 0;
+    right: 0;
+    z-index: 90;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0 14px;
+    pointer-events: none;
+    transition: bottom 0.25s ease, padding 0.25s ease;
+  }
+  #taskbar-wrap.mode-full { bottom: 0; padding: 0; }
+  #taskbar-wrap.mode-split { justify-content: space-between; }
+
+  .tb-island {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 52px;
+    padding: 0 10px;
+    border-radius: var(--radius-dock);
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  #taskbar-wrap.mode-dock .tb-main { gap: 6px; padding: 0 12px; }
+  #taskbar-wrap.mode-dock .tb-left-island,
+  #taskbar-wrap.mode-dock .tb-tray-split { display: none; }
+  #taskbar-wrap.mode-dock .tb-divider-inline,
+  #taskbar-wrap.mode-dock .tb-tray-inline { display: flex; }
+
+  #taskbar-wrap.mode-split .tb-divider-inline,
+  #taskbar-wrap.mode-split .tb-tray-inline { display: none; }
+  #taskbar-wrap.mode-split .tb-left-island,
+  #taskbar-wrap.mode-split .tb-tray-split { display: flex; }
+
+  #taskbar-wrap.mode-full .tb-left-island,
+  #taskbar-wrap.mode-full .tb-tray-split { display: none; }
+  #taskbar-wrap.mode-full .tb-main {
+    width: 100%;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    justify-content: space-between;
+    padding: 0 16px;
+    height: 48px;
+  }
+  #taskbar-wrap.mode-full .tb-divider-inline { display: none; }
+  #taskbar-wrap.mode-full .tb-tray-inline { display: flex; }
+
+  .tb-center-group { display: flex; align-items: center; gap: 4px; }
+  .tb-btn {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.14s ease;
+  }
+  .tb-btn:hover { background: var(--hover-bg); transform: translateY(-2px); }
+  .tb-btn.active { background: var(--active-bg); }
+  .tb-btn.running::after {
+    content: "";
+    position: absolute;
+    bottom: 3px;
+    width: 6px;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--text-secondary);
+    transition: width 0.2s ease, background 0.2s ease;
+  }
+  .tb-btn.active::after { width: 16px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+  .tb-divider { width: 1px; height: 22px; background: var(--divider); margin: 0 6px; }
+  .tb-tray { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 11px; cursor: pointer; }
+  .tb-tray:hover { background: var(--hover-bg); }
+  .tb-clock { text-align: right; line-height: 1.2; font-size: 11.5px; padding-left: 4px; }
+  .tb-clock-date { font-size: 10px; color: var(--text-secondary); }
+
+  /* ================= NILESOFT GLASS CONTEXT MENU ================= */
+  #context-menu {
+    position: absolute;
+    width: 242px;
+    border-radius: 14px;
+    padding: 6px;
+    z-index: 120;
+    display: none;
+  }
+  .ctx-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  .ctx-item:hover { background: var(--hover-bg); }
+  .ctx-left { display: flex; align-items: center; gap: 9px; }
+  .ctx-sep { height: 1px; background: var(--divider); margin: 4px 6px; }
+  .ctx-shortcut { font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); }
+
+  #toast {
+    position: fixed;
+    top: 58px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    z-index: 210;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 99px; }
+  body.light-glass ::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.18); }
+
+  @media (max-width: 1120px) {
+    #win-explorer { left: 320px; width: 580px; }
+  }
+</style>
+</head>
+<body>
+<div id="desktop-stage">
+  <canvas id="wallpaper-canvas"></canvas>
+  <img id="custom-wallpaper" alt="Custom wallpaper" />
+  <div class="wallpaper-vignette"></div>
+
+  <!-- Presentation Mode Exit Pill -->
+  <div id="presentation-exit" class="glass-elevated">
+    <span>Presentation Mode Aktif (Desktop Bersih)</span>
+    <button class="pill-btn accent" onclick="setPresentationMode(false)">Keluar (Esc)</button>
+  </div>
+
+  <!-- Top Preview Status Pill -->
+  <div class="top-pill glass-subtle" id="top-pill">
+    <span class="dot"></span>
+    <span id="top-status-text"><strong>Glass Studio v2</strong> · Win11 26H2 · 144Hz</span>
+    <button class="pill-btn" onclick="openSpotlight()" title="Buka Glass Launcher">Search <span class="kbd">Alt+Space</span></button>
+    <button class="pill-btn" onclick="toggleDayNight()" id="btn-daynight" title="Ganti Siang / Malam">&#9789; Night</button>
+    <button class="pill-btn" id="btn-fullscreen" title="Fullscreen (F11)">Fullscreen</button>
+    <button class="pill-btn accent" id="btn-toggle-cust">Theme Studio</button>
+  </div>
+
+  <!-- Floating Glass Launcher (Spotlight / PowerToys Glass) -->
+  <div id="spotlight-backdrop" onclick="if(event.target===this) closeSpotlight()">
+    <div id="spotlight-box" class="glass-elevated">
+      <div class="spot-input-wrap">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="spot-input" placeholder="Cari app, ganti tema (frosted / mica / gaming), atau hitung (256*144)..." oninput="renderSpotlight()" onkeydown="handleSpotKey(event)" />
+        <span class="kbd">ESC</span>
+      </div>
+      <div class="spot-results" id="spot-results"></div>
+      <div class="spot-footer">
+        <span>Glass Launcher · Pengganti Start Search cepat</span>
+        <span>&#8593;&#8595; navigasi · Enter jalankan</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional Desktop Icons -->
+  <div id="desktop-icons">
+    <div class="desk-icon" onclick="openWindow('win-explorer')">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.67c.66 0 1.3.26 1.77.73l1.33 1.27H18.5A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11Z" fill="var(--accent)" fill-opacity="0.85"/></svg>
+      <span>This PC</span>
+    </div>
+    <div class="desk-icon" onclick="openWindow('win-terminal')">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" fill="rgba(255,255,255,0.18)" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 9.5 10.5 12l-3 2.5M12.5 14.5h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Terminal</span>
+    </div>
+  </div>
+
+  <!-- Desktop Widgets Layer (Tier 1: Lightest Optical Glass) -->
+  <div id="widgets-layer">
+    <!-- Hero Minimal Clock -->
+    <div class="widget widget-clock" data-draggable="true" id="w-clock">
+      <div class="clock-time" id="hero-clock">18:04</div>
+      <div class="clock-date" id="hero-date">Senin, 14 Desember</div>
+      <div class="clock-greeting">
+        <span id="clock-mode-label">Liquid Glass · Optical Depth Active</span>
+      </div>
+    </div>
+
+    <!-- Real-Style Laptop Telemetry -->
+    <div class="widget widget-sys glass-subtle" data-draggable="true" id="w-sys">
+      <div class="widget-header">
+        <span class="widget-title">ASUS TUF A15</span>
+        <span class="widget-badge" id="sys-power-badge">Silent · 144Hz</span>
+      </div>
+      <div class="stat-row">
+        <div class="stat-meta"><span>Ryzen 9 8945H</span><span id="cpu-val">13% · 47°C</span></div>
+        <div class="stat-track"><div class="stat-fill" id="cpu-bar" style="width:13%"></div></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-meta"><span>RTX 4070 · DWM Blur</span><span id="gpu-val">3% · 41°C</span></div>
+        <div class="stat-track"><div class="stat-fill" id="gpu-bar" style="width:6%"></div></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-meta"><span>RAM 32 GB · AC 80%</span><span id="ram-val">9.2 GB</span></div>
+        <div class="stat-track"><div class="stat-fill" id="ram-bar" style="width:29%"></div></div>
+      </div>
+    </div>
+
+    <!-- Media Session Widget -->
+    <div class="widget widget-music glass-subtle" data-draggable="true" id="w-music">
+      <div class="music-top">
+        <div class="album-art" id="album-art">
+          <div class="eq-bars">
+            <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+          </div>
+        </div>
+        <div class="music-info">
+          <div class="music-title" id="track-title">Midnight Glass</div>
+          <div class="music-artist" id="track-artist">Windows Media Session · Spotify</div>
+        </div>
+      </div>
+      <div class="music-controls">
+        <span style="font-size:10.5px;color:var(--text-muted);font-family:var(--font-mono)" id="track-time">01:42 / 03:28</span>
+        <div class="music-btns">
+          <button class="icon-btn" onclick="switchTrack(-1)" title="Prev">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+          </button>
+          <button class="icon-btn primary" id="btn-play" onclick="togglePlay()" title="Play/Pause">
+            <svg id="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          </button>
+          <button class="icon-btn" onclick="switchTrack(1)" title="Next">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Glass Quick Notes Widget (Auto-Saved) -->
+    <div class="widget widget-notes glass-subtle" data-draggable="true" id="w-notes">
+      <div class="widget-header" style="margin-bottom:8px;">
+        <span class="widget-title">Quick Notes</span>
+        <span style="font-size:10px;color:var(--text-muted)" id="note-status">Auto-saved</span>
+      </div>
+      <textarea class="note-area" id="note-area" placeholder="Tulis catatan cepat di sini... (otomatis tersimpan)" oninput="saveNote()"></textarea>
+    </div>
+  </div>
+
+  <!-- Deep-Themed Application Windows (Tier 2: Balanced Glass) -->
+  <div id="windows-layer">
+    <!-- File Explorer -->
+    <div class="app-window glass" id="win-explorer" style="z-index:25">
+      <div class="win-titlebar" data-drag-target="win-explorer">
+        <div class="win-tabs">
+          <div class="win-tab active">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.67c.66 0 1.3.26 1.77.73l1.33 1.27H18.5A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11Z" fill="var(--accent)"/></svg>
+            <span id="tab-label">Home</span>
+          </div>
+          <div class="win-tab" onclick="selectExplorerFolder('Themes')"><span>Theme Stack</span></div>
+        </div>
+        <div class="win-controls">
+          <button class="win-ctrl" onclick="minimizeWindow('win-explorer')">&#8211;</button>
+          <button class="win-ctrl" onclick="maximizeWindow('win-explorer')">&#9633;</button>
+          <button class="win-ctrl close" onclick="minimizeWindow('win-explorer')">&#10005;</button>
+        </div>
+      </div>
+
+      <div class="explorer-toolbar">
+        <button class="icon-btn" onclick="selectExplorerFolder('Home')" title="Home">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="address-bar">
+          <span class="crumb" onclick="selectExplorerFolder('Home')">This PC</span>
+          <span style="opacity:0.45">&#8250;</span>
+          <span class="crumb current" id="crumb-current">Home</span>
+        </div>
+        <input class="explorer-search" id="explorer-search" placeholder="Search files..." oninput="renderExplorer()" />
+      </div>
+
+      <div class="explorer-body">
+        <div class="explorer-sidebar">
+          <div class="nav-group-label">Quick Access</div>
+          <div class="nav-item active" data-folder="Home" onclick="selectExplorerFolder('Home')"><span>&#8962;</span> Home</div>
+          <div class="nav-item" data-folder="Desktop" onclick="selectExplorerFolder('Desktop')"><span>&#9635;</span> Desktop</div>
+          <div class="nav-item" data-folder="Downloads" onclick="selectExplorerFolder('Downloads')"><span>&#8595;</span> Downloads</div>
+          <div class="nav-item" data-folder="Projects" onclick="selectExplorerFolder('Projects')"><span>&#10022;</span> Projects</div>
+          <div class="nav-group-label">Glass Studio</div>
+          <div class="nav-item" data-folder="Themes" onclick="selectExplorerFolder('Themes')"><span>&#9672;</span> Active Modules</div>
+        </div>
+
+        <div class="explorer-content">
+          <div class="section-heading">
+            <span id="folder-heading">Home</span>
+            <span style="font-size:11px;font-weight:400;color:var(--text-muted)">Tier 2 Glass · Optical Grain</span>
+          </div>
+          <div class="file-grid" id="explorer-grid"></div>
+
+          <div class="section-heading" style="margin-top:4px;"><span>Devices &amp; Drives</span></div>
+          <div class="drive-row">
+            <div class="drive-card">
+              <div style="display:flex;justify-content:space-between;font-size:12px;">
+                <strong>Local Disk (C:)</strong>
+                <span style="color:var(--text-muted)">NVMe SSD</span>
+              </div>
+              <div class="stat-track"><div class="stat-fill" style="width:54%"></div></div>
+              <span style="font-size:10.5px;color:var(--text-secondary)">432 GB free of 953 GB</span>
+            </div>
+            <div class="drive-card">
+              <div style="display:flex;justify-content:space-between;font-size:12px;">
+                <strong>Glass Theme Studio</strong>
+                <span style="color:var(--accent)">Win11 26H2</span>
+              </div>
+              <div class="stat-track"><div class="stat-fill" style="width:24%"></div></div>
+              <span style="font-size:10.5px;color:var(--text-secondary)">Windhawk + DWM + Rainmeter</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="explorer-status">
+        <span id="status-count">6 items</span>
+        <span>Translucent Explorer · Smooth 144Hz</span>
+      </div>
+    </div>
+
+    <!-- Glass Terminal Window -->
+    <div class="app-window glass minimized" id="win-terminal" style="z-index:24">
+      <div class="win-titlebar" data-drag-target="win-terminal">
+        <div class="win-tabs">
+          <div class="win-tab active">
+            <span style="color:var(--accent);font-family:var(--font-mono)">&gt;_</span>
+            <span>PowerShell · Acrylic Glass</span>
+          </div>
+        </div>
+        <div class="win-controls">
+          <button class="win-ctrl" onclick="minimizeWindow('win-terminal')">&#8211;</button>
+          <button class="win-ctrl" onclick="maximizeWindow('win-terminal')">&#9633;</button>
+          <button class="win-ctrl close" onclick="minimizeWindow('win-terminal')">&#10005;</button>
+        </div>
+      </div>
+      <div class="term-body">
+        <div><span class="term-accent">PS C:\Users\diova&gt;</span> glass-studio status --verbose</div>
+        <div style="margin-top:8px;">
+          <div><span class="term-accent">OS</span>         <span class="term-muted">Windows 11 Home Single Language 26H2 (26300.9818)</span></div>
+          <div><span class="term-accent">Hardware</span>   <span class="term-muted">ASUS TUF A15 · Ryzen 9 8945H · RTX 4070 · 32GB</span></div>
+          <div><span class="term-accent">Engine</span>     <span class="term-ok">Windhawk + DWMBlurGlass + Rainmeter + Nilesoft</span></div>
+          <div><span class="term-accent">Launcher</span>   <span class="term-muted">Alt+Space (Spotlight Glass · Calculator Ready)</span></div>
+          <div style="margin-top:8px;"><span class="term-accent">Active</span>     <span id="term-preset-info" class="term-muted">Liquid Glass · Blur 24px · Opacity 46%</span></div>
+        </div>
+        <div style="margin-top:10px;"><span class="term-accent">PS C:\Users\diova&gt;</span> <span style="opacity:0.65">Ready to build native Theme Studio app_</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= THEME STUDIO PRO DRAWER (3 TABS) ================= -->
+  <aside id="customizer" class="glass-elevated">
+    <div class="cust-top">
+      <div class="cust-header">
+        <div>
+          <div class="cust-title"><span style="color:var(--accent)">&#10022;</span> Glass Theme Studio</div>
+          <div class="cust-sub">Kontrol penuh tampilan &amp; mode Windows 11</div>
+        </div>
+        <button class="icon-btn" id="btn-close-cust" title="Tutup">&#10005;</button>
+      </div>
+      <div class="studio-tabs">
+        <button class="studio-tab active" data-tab="style" onclick="switchStudioTab('style')">Design</button>
+        <button class="studio-tab" data-tab="modes" onclick="switchStudioTab('modes')">Smart Modes</button>
+        <button class="studio-tab" data-tab="system" onclick="switchStudioTab('system')">Profiles</button>
+      </div>
+    </div>
+
+    <div class="cust-scroll">
+      <!-- TAB 1: DESIGN -->
+      <div class="tab-pane active" id="pane-style">
+        <div class="cust-section">
+          <div class="cust-label"><span>Curated Glass Presets</span></div>
+          <div class="preset-grid">
+            <button class="preset-btn active" data-preset="liquid" onclick="applyPreset('liquid')">
+              <div class="preset-name">Liquid Glass</div>
+              <div class="preset-desc">Obsidian · Specular edge</div>
+            </button>
+            <button class="preset-btn" data-preset="frosted" onclick="applyPreset('frosted')">
+              <div class="preset-name">Frosted Mist</div>
+              <div class="preset-desc">Airy light · Siang hari</div>
+            </button>
+            <button class="preset-btn" data-preset="mica" onclick="applyPreset('mica')">
+              <div class="preset-name">Obsidian Mica</div>
+              <div class="preset-desc">Coding · Fokus tinggi</div>
+            </button>
+            <button class="preset-btn" data-preset="aurora" onclick="applyPreset('aurora')">
+              <div class="preset-name">Clear Prism</div>
+              <div class="preset-desc">Ultra-clear · Split bar</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="cust-section">
+          <div class="cust-label"><span>Optical Material</span><span>3-Tier Depth</span></div>
+          <div class="slider-group">
+            <div class="slider-top"><span>Blur Intensity</span><span class="slider-val" id="val-blur">24px</span></div>
+            <input type="range" id="sl-blur" min="6" max="44" value="24" oninput="updateCustomVars()" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-top"><span>Glass Opacity</span><span class="slider-val" id="val-opacity">46%</span></div>
+            <input type="range" id="sl-opacity" min="16" max="82" value="46" oninput="updateCustomVars()" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-top"><span>Frosted Micro-Noise Grain</span><span class="slider-val" id="val-grain">3.5%</span></div>
+            <input type="range" id="sl-grain" min="0" max="10" step="0.5" value="3.5" oninput="updateCustomVars()" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-top"><span>Specular Rim &amp; Radius</span><span class="slider-val" id="val-radius">16px</span></div>
+            <input type="range" id="sl-radius" min="8" max="24" value="16" oninput="updateCustomVars()" />
+          </div>
+        </div>
+
+        <div class="cust-section">
+          <div class="cust-label"><span>Taskbar Layout</span><span>Windhawk</span></div>
+          <div class="seg-control">
+            <button class="seg-btn active" data-tb="dock" onclick="setTaskbarMode('dock')">Floating Dock</button>
+            <button class="seg-btn" data-tb="split" onclick="setTaskbarMode('split')">Split Pills</button>
+            <button class="seg-btn" data-tb="full" onclick="setTaskbarMode('full')">Full Slim</button>
+          </div>
+        </div>
+
+        <div class="cust-section">
+          <div class="cust-label">
+            <span>Wallpaper &amp; Auto-Tint</span>
+            <span style="font-size:10px;color:var(--accent)" id="autotint-badge">Auto Sync ON</span>
+          </div>
+          <div class="wp-grid">
+            <button class="wp-thumb active" data-wp="0" style="background:linear-gradient(135deg,#091224,#1e3a6d,#3b82f6,#0f172a)" title="Midnight Silk" onclick="setWallpaper(0)"></button>
+            <button class="wp-thumb" data-wp="1" style="background:linear-gradient(135deg,#061a1f,#0f4c5c,#2dd4bf,#1e1b4b)" title="Nordic Aurora" onclick="setWallpaper(1)"></button>
+            <button class="wp-thumb" data-wp="2" style="background:linear-gradient(135deg,#e2ebf8,#f4e6f7,#dbeafe,#f8fafc)" title="Alabaster Pearl" onclick="setWallpaper(2)"></button>
+            <button class="wp-thumb" data-wp="3" style="background:linear-gradient(135deg,#14111d,#4c1d95,#ec4899,#0f172a)" title="Velvet Dusk" onclick="setWallpaper(3)"></button>
+            <button class="wp-thumb" data-wp="4" style="background:linear-gradient(135deg,#0f172a,#334155,#64748b,#090d16)" title="Graphite Minimal" onclick="setWallpaper(4)"></button>
+          </div>
+          <label class="upload-btn">
+            + Upload Wallpaper Sendiri (Auto-ekstrak warna)
+            <input type="file" id="wp-upload" accept="image/*" style="display:none" onchange="handleWallpaperUpload(event)" />
+          </label>
+          <div class="toggle-row" style="margin-top:8px;">
+            <div>
+              <span>Auto-Tint dari Wallpaper</span>
+              <span class="toggle-sub">Samakan aksen &amp; kilau kaca otomatis</span>
+            </div>
+            <button class="switch on" id="sw-autotint" onclick="toggleAutoTint(this)"></button>
+          </div>
+          <div class="swatch-row" style="margin-top:8px;" id="swatch-row">
+            <button class="swatch active" style="background:#6da3ff" data-hex="#6da3ff" data-rgb="109, 163, 255" title="Ice Blue" onclick="setAccent(this)"></button>
+            <button class="swatch" style="background:#3f61a8" data-hex="#3f61a8" data-rgb="63, 97, 168" title="Win11 Accent" onclick="setAccent(this)"></button>
+            <button class="swatch" style="background:#a78bfa" data-hex="#a78bfa" data-rgb="167, 139, 250" title="Soft Violet" onclick="setAccent(this)"></button>
+            <button class="swatch" style="background:#38d9a9" data-hex="#38d9a9" data-rgb="56, 217, 169" title="Mint Glass" onclick="setAccent(this)"></button>
+            <button class="swatch" style="background:#f59e0b" data-hex="#f59e0b" data-rgb="245, 158, 11" title="Champagne" onclick="setAccent(this)"></button>
+            <button class="swatch" style="background:#e2e8f0" data-hex="#e2e8f0" data-rgb="226, 232, 240" title="Silver" onclick="setAccent(this)"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: SMART MODES & PRODUCTIVITY -->
+      <div class="tab-pane" id="pane-modes">
+        <div class="cust-section">
+          <div class="cust-label"><span>Smart Automation</span><span>RTX 4070 Ready</span></div>
+
+          <div class="mode-card" id="card-gaming">
+            <div class="toggle-row" style="padding:0;">
+              <div>
+                <strong>Auto Gaming / Battery Mode</strong>
+                <span class="toggle-sub">Kurangi blur &amp; tidurkan widget saat game fullscreen</span>
+              </div>
+              <button class="switch" id="sw-gaming" onclick="toggleGamingMode()"></button>
+            </div>
+          </div>
+
+          <div class="mode-card" id="card-present">
+            <div class="toggle-row" style="padding:0;">
+              <div>
+                <strong>Focus / Presentation Mode</strong>
+                <span class="toggle-sub">Sembunyikan widget &amp; ikon saat share screen (Ctrl+Shift+P)</span>
+              </div>
+              <button class="switch" id="sw-present" onclick="setPresentationMode(!state.presentation)"></button>
+            </div>
+          </div>
+
+          <div class="mode-card">
+            <div class="toggle-row" style="padding:0;">
+              <div>
+                <strong>Auto Day / Night Schedule</strong>
+                <span class="toggle-sub">Siang: Frosted Light · Malam: Liquid Dark</span>
+              </div>
+              <button class="pill-btn" onclick="toggleDayNight()" id="btn-mode-dn">Switch</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cust-section">
+          <div class="cust-label"><span>Widgets &amp; Polish</span></div>
+          <div class="toggle-row">
+            <span>Clock, Telemetry &amp; Media</span>
+            <button class="switch on" id="sw-widgets" onclick="toggleWidgets(this)"></button>
+          </div>
+          <div class="toggle-row">
+            <span>Quick Notes Scratchpad</span>
+            <button class="switch on" id="sw-notes" onclick="toggleNotesWidget(this)"></button>
+          </div>
+          <div class="toggle-row">
+            <span>Minimal Sharp Cursor</span>
+            <button class="switch" id="sw-cursor" onclick="toggleMinimalCursor(this)"></button>
+          </div>
+          <div class="toggle-row">
+            <span>File Explorer Deep Window</span>
+            <button class="switch on" id="sw-explorer" onclick="toggleWinSwitch('win-explorer')"></button>
+          </div>
+          <div class="toggle-row">
+            <span>Glass Terminal Window</span>
+            <button class="switch" id="sw-terminal" onclick="toggleWinSwitch('win-terminal')"></button>
+          </div>
+          <div class="toggle-row">
+            <span>Desktop Icons</span>
+            <button class="switch" id="sw-icons" onclick="toggleDesktopIcons(this)"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: PROFILES & HEALTH CHECK -->
+      <div class="tab-pane" id="pane-system">
+        <div class="cust-section">
+          <div class="cust-label">
+            <span>Saved Profiles</span>
+            <button class="pill-btn accent" onclick="saveCurrentProfile()">+ Save Current</button>
+          </div>
+          <div id="profiles-list"></div>
+        </div>
+
+        <div class="cust-section">
+          <div class="cust-label"><span>Win11 26H2 Health Check</span><span>26300.9818</span></div>
+          <div class="health-item"><span>Windhawk Modular Shell</span><span class="badge-ok">Compatible</span></div>
+          <div class="health-item"><span>DWMBlurGlass Deep Window</span><span class="badge-ok">144Hz Ready</span></div>
+          <div class="health-item"><span>Rainmeter Light Widgets</span><span class="badge-ok">&lt; 1% CPU</span></div>
+          <div class="health-item"><span>Nilesoft Glass Context Menu</span><span class="badge-ok">Safe Hook</span></div>
+          <div class="health-item"><span>System Restore Point</span><span class="badge-ok">Before Install</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cust-footer">
+      <button class="action-btn" onclick="copyThemeSpec()">Copy Config Spec</button>
+      <button class="action-btn ghost" onclick="resetDefault()" title="Reset ke preset standar">Reset</button>
+    </div>
+  </aside>
+
+  <!-- Start Menu -->
+  <div id="start-menu" class="glass-elevated">
+    <input class="start-search" id="start-search" placeholder="Search apps, settings, and files..." oninput="filterStartApps()" />
+    <div class="section-heading" style="margin-bottom:10px;">
+      <span>Pinned</span>
+      <span style="font-size:11px;color:var(--text-muted)">Tier 3 Elevated Glass</span>
+    </div>
+    <div class="pinned-grid" id="pinned-grid"></div>
+    <div class="start-footer">
+      <div class="user-chip">
+        <div class="avatar">D</div>
+        <span>diova · ASUS TUF A15</span>
+      </div>
+      <button class="icon-btn" onclick="toggleStartMenu(false); showToast('Simulasi tombol Power')" title="Power">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Quick Settings -->
+  <div id="quick-settings" class="glass-elevated">
+    <div class="qs-grid">
+      <button class="qs-tile active" onclick="this.classList.toggle('active')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+        <span>Wi-Fi</span>
+      </button>
+      <button class="qs-tile" id="qs-gaming" onclick="toggleGamingMode()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>Gaming</span>
+      </button>
+      <button class="qs-tile" id="qs-present" onclick="setPresentationMode(!state.presentation); toggleQuickSettings(false)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+        <span>Present</span>
+      </button>
+      <button class="qs-tile active" id="qs-blur-btn" onclick="toggleQuickBlur(this)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>
+        <span>Glass Blur</span>
+      </button>
+      <button class="qs-tile" onclick="toggleDayNight()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <span>Day/Night</span>
+      </button>
+      <button class="qs-tile" onclick="toggleCustomizer(); toggleQuickSettings(false)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>
+        <span>Studio</span>
+      </button>
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-top"><span>Brightness</span><span class="slider-val" id="qs-bright-val">100%</span></div>
+      <input type="range" min="55" max="115" value="100" oninput="setBrightness(this.value)" />
+    </div>
+    <div class="slider-group" style="margin-top:9px;">
+      <div class="slider-top"><span>Volume</span><span class="slider-val" id="qs-vol-val">68%</span></div>
+      <input type="range" min="0" max="100" value="68" oninput="document.getElementById('qs-vol-val').textContent=this.value+'%'" />
+    </div>
+  </div>
+
+  <!-- Taskbar -->
+  <div id="taskbar-wrap" class="mode-dock">
+    <div class="tb-island glass tb-left-island" onclick="openSpotlight()" style="padding:0 14px;cursor:pointer;gap:8px;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span style="font-size:12px;color:var(--text-secondary);">Search</span>
+    </div>
+
+    <div class="tb-island glass tb-main">
+      <div style="display:none;font-size:12px;color:var(--text-secondary);gap:8px;align-items:center;" id="tb-full-left">
+        <span>&#9729; 27°C · Cerah</span>
+      </div>
+
+      <div class="tb-center-group">
+        <button class="tb-btn" id="tb-start" onclick="toggleStartMenu()" title="Start Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="8" height="8" rx="2" fill="var(--accent)"/>
+            <rect x="13" y="3" width="8" height="8" rx="2" fill="var(--accent)" fill-opacity="0.78"/>
+            <rect x="3" y="13" width="8" height="8" rx="2" fill="var(--accent)" fill-opacity="0.78"/>
+            <rect x="13" y="13" width="8" height="8" rx="2" fill="var(--accent)" fill-opacity="0.56"/>
+          </svg>
+        </button>
+
+        <button class="tb-btn" onclick="openSpotlight()" title="Glass Launcher (Alt + Space)">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+
+        <button class="tb-btn running active" id="tb-explorer" onclick="toggleWindow('win-explorer')" title="File Explorer">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+            <path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.67c.66 0 1.3.26 1.77.73l1.33 1.27H18.5A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11Z" fill="#fbbf24" fill-opacity="0.9"/>
+            <path d="M3 10h18v7.5A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5V10Z" fill="#f59e0b"/>
+          </svg>
+        </button>
+
+        <button class="tb-btn" id="tb-terminal" onclick="toggleWindow('win-terminal')" title="Windows Terminal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="4" width="18" height="16" rx="3.5" fill="rgba(255,255,255,0.14)" stroke="currentColor" stroke-width="1.6"/>
+            <path d="m7.5 9.5 3 2.5-3 2.5M12.5 14.5h4" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <button class="tb-btn running active" id="tb-studio" onclick="toggleCustomizer()" title="Glass Theme Studio">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8">
+            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" fill="rgba(var(--accent-rgb),0.28)"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="tb-divider tb-divider-inline"></div>
+
+      <div class="tb-tray tb-tray-inline" onclick="toggleQuickSettings()" title="Quick Settings">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        <div class="tb-clock">
+          <div class="tb-clock-time">18:04</div>
+          <div class="tb-clock-date">14/12/2026</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tb-island glass tb-tray-split" onclick="toggleQuickSettings()" style="padding:0 12px;cursor:pointer;">
+      <div class="tb-tray" style="padding:0;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+        <div class="tb-clock">
+          <div class="tb-clock-time">18:04</div>
+          <div class="tb-clock-date">14/12/2026</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nilesoft Glass Context Menu -->
+  <div id="context-menu" class="glass-elevated">
+    <div class="ctx-item" onclick="openSpotlight(); hideContextMenu()">
+      <span class="ctx-left"><span>&#128269;</span> Glass Launcher</span><span class="ctx-shortcut">Alt+Space</span>
+    </div>
+    <div class="ctx-item" onclick="openWindow('win-explorer'); hideContextMenu()">
+      <span class="ctx-left"><span>&#128193;</span> File Explorer</span><span class="ctx-shortcut">Win+E</span>
+    </div>
+    <div class="ctx-item" onclick="openWindow('win-terminal'); hideContextMenu()">
+      <span class="ctx-left"><span style="font-family:var(--font-mono)">&gt;_</span> Terminal</span><span class="ctx-shortcut">Ctrl+`</span>
+    </div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-item" onclick="cycleWallpaper(); hideContextMenu()">
+      <span class="ctx-left"><span>&#10022;</span> Next Wallpaper + Auto-Tint</span><span class="ctx-shortcut">BG</span>
+    </div>
+    <div class="ctx-item" onclick="setPresentationMode(!state.presentation); hideContextMenu()">
+      <span class="ctx-left"><span>&#128421;</span> Presentation Mode</span><span class="ctx-shortcut">Ctrl+Shift+P</span>
+    </div>
+    <div class="ctx-item" onclick="toggleCustomizer(true); hideContextMenu()">
+      <span class="ctx-left"><span>&#9881;</span> Glass Theme Studio</span><span class="ctx-shortcut">Edit</span>
+    </div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-item" onclick="toggleFullscreen(); hideContextMenu()">
+      <span class="ctx-left"><span>&#9974;</span> Toggle Fullscreen</span><span class="ctx-shortcut">F11</span>
+    </div>
+  </div>
+
+  <div id="toast" class="glass-elevated"></div>
+</div>
+
+<script>
+  /* ================= PRESETS & STATE ================= */
+  const PRESETS = {
+    liquid: {
+      name: 'Liquid Glass (Obsidian)',
+      light: false,
+      glassRgb: '18, 22, 32',
+      blur: 24, opacity: 46, grain: 3.5, radius: 16,
+      taskbar: 'dock', wallpaper: 0,
+      accentHex: '#6da3ff', accentRgb: '109, 163, 255'
+    },
+    frosted: {
+      name: 'Frosted Mist (Minimal Light)',
+      light: true,
+      glassRgb: '246, 249, 255',
+      blur: 28, opacity: 56, grain: 2.5, radius: 18,
+      taskbar: 'dock', wallpaper: 2,
+      accentHex: '#3f61a8', accentRgb: '63, 97, 168'
+    },
+    mica: {
+      name: 'Obsidian Mica (Coding Stealth)',
+      light: false,
+      glassRgb: '15, 17, 23',
+      blur: 34, opacity: 68, grain: 2.0, radius: 12,
+      taskbar: 'full', wallpaper: 4,
+      accentHex: '#6da3ff', accentRgb: '109, 163, 255'
+    },
+    aurora: {
+      name: 'Clear Prism (Aurora Glass)',
+      light: false,
+      glassRgb: '14, 28, 38',
+      blur: 16, opacity: 28, grain: 4.0, radius: 20,
+      taskbar: 'split', wallpaper: 1,
+      accentHex: '#38d9a9', accentRgb: '56, 217, 169'
+    }
+  };
+
+  let state = {
+    preset: 'liquid',
+    light: false,
+    blur: 24,
+    opacity: 46,
+    grain: 3.5,
+    radius: 16,
+    taskbar: 'dock',
+    wallpaper: 0,
+    customWallpaper: false,
+    autoTint: true,
+    gamingMode: false,
+    presentation: false,
+    accentHex: '#6da3ff',
+    accentRgb: '109, 163, 255',
+    folder: 'Home',
+    zTop: 30
+  };
+
+  const WALLPAPERS = [
+    {
+      name: 'Midnight Silk',
+      base: ['#060b16', '#0e1d3a', '#091224'],
+      orbs: [
+        { x: 0.22, y: 0.28, r: 0.52, c: 'rgba(56, 130, 246, 0.44)' },
+        { x: 0.78, y: 0.22, r: 0.46, c: 'rgba(99, 102, 241, 0.34)' },
+        { x: 0.62, y: 0.78, r: 0.56, c: 'rgba(14, 165, 233, 0.28)' }
+      ],
+      waves: 'rgba(186, 218, 255, 0.08)',
+      autoAccent: { hex: '#6da3ff', rgb: '109, 163, 255' }
+    },
+    {
+      name: 'Nordic Aurora',
+      base: ['#041118', '#092431', '#071524'],
+      orbs: [
+        { x: 0.30, y: 0.20, r: 0.55, c: 'rgba(45, 212, 191, 0.38)' },
+        { x: 0.74, y: 0.34, r: 0.48, c: 'rgba(56, 189, 248, 0.32)' },
+        { x: 0.52, y: 0.80, r: 0.50, c: 'rgba(99, 102, 241, 0.28)' }
+      ],
+      waves: 'rgba(167, 243, 208, 0.09)',
+      autoAccent: { hex: '#38d9a9', rgb: '56, 217, 169' }
+    },
+    {
+      name: 'Alabaster Pearl',
+      base: ['#dde7f5', '#eef2fb', '#e6ebf5'],
+      orbs: [
+        { x: 0.22, y: 0.24, r: 0.55, c: 'rgba(147, 197, 253, 0.55)' },
+        { x: 0.80, y: 0.26, r: 0.52, c: 'rgba(216, 180, 254, 0.46)' },
+        { x: 0.52, y: 0.82, r: 0.56, c: 'rgba(165, 243, 252, 0.48)' }
+      ],
+      waves: 'rgba(255, 255, 255, 0.48)',
+      autoAccent: { hex: '#3f61a8', rgb: '63, 97, 168' }
+    },
+    {
+      name: 'Velvet Dusk',
+      base: ['#100b19', '#1e1333', '#0b0e1c'],
+      orbs: [
+        { x: 0.24, y: 0.30, r: 0.52, c: 'rgba(168, 85, 247, 0.42)' },
+        { x: 0.76, y: 0.25, r: 0.48, c: 'rgba(236, 72, 153, 0.32)' },
+        { x: 0.58, y: 0.78, r: 0.54, c: 'rgba(59, 130, 246, 0.30)' }
+      ],
+      waves: 'rgba(244, 180, 255, 0.08)',
+      autoAccent: { hex: '#c084fc', rgb: '192, 132, 252' }
+    },
+    {
+      name: 'Graphite Minimal',
+      base: ['#0a0d12', '#171d27', '#0c1018'],
+      orbs: [
+        { x: 0.32, y: 0.26, r: 0.56, c: 'rgba(148, 163, 184, 0.22)' },
+        { x: 0.76, y: 0.68, r: 0.52, c: 'rgba(71, 85, 105, 0.34)' }
+      ],
+      waves: 'rgba(255, 255, 255, 0.05)',
+      autoAccent: { hex: '#94a3b8', rgb: '148, 163, 184' }
+    }
+  ];
+
+  function drawWallpaper(idx) {
+    const canvas = document.getElementById('wallpaper-canvas');
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width = window.innerWidth;
+    const h = canvas.height = window.innerHeight;
+    const wp = WALLPAPERS[idx] || WALLPAPERS[0];
+
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, wp.base[0]);
+    grad.addColorStop(0.5, wp.base[1]);
+    grad.addColorStop(1, wp.base[2]);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    wp.orbs.forEach(o => {
+      const cx = o.x * w, cy = o.y * h, rad = o.r * Math.max(w, h);
+      const rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      rg.addColorStop(0, o.c);
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, w, h);
+    });
+
+    ctx.save();
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      const yBase = h * (0.24 + i * 0.18);
+      ctx.moveTo(-40, yBase);
+      ctx.bezierCurveTo(w * 0.28, yBase - 110 + i * 24, w * 0.66, yBase + 130 - i * 20, w + 40, yBase - 40);
+      ctx.lineTo(w + 40, h + 40);
+      ctx.lineTo(-40, h + 40);
+      ctx.closePath();
+      ctx.fillStyle = wp.waves;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* ================= REAL DOMINANT COLOR EXTRACTION FOR UPLOADED WALLPAPER ================= */
+  function extractDominantAccent(imgEl) {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 36; c.height = 36;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(imgEl, 0, 0, 36, 36);
+      const data = ctx.getImageData(0, 0, 36, 36).data;
+      let rSum = 0, gSum = 0, bSum = 0, weightSum = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i], g = data[i+1], b = data[i+2];
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        const sat = max === 0 ? 0 : (max - min) / max;
+        const w = 0.2 + sat * 2.5;
+        rSum += r * w; gSum += g * w; bSum += b * w; weightSum += w;
+      }
+      let r = Math.round(rSum / weightSum);
+      let g = Math.round(gSum / weightSum);
+      let b = Math.round(bSum / weightSum);
+      // Lift brightness gently if dark mode so accent pops cleanly
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b);
+      if (!state.light && lum < 125) {
+        const boost = 135 / Math.max(40, lum);
+        r = Math.min(245, Math.round(r * boost));
+        g = Math.min(245, Math.round(g * boost));
+        b = Math.min(245, Math.round(b * boost));
+      }
+      const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+      return { hex, rgb: `${r}, ${g}, ${b}` };
+    } catch {
+      return null;
+    }
+  }
+
+  /* ================= SYNC CSS VARIABLES ================= */
+  function syncCSSVars() {
+    const root = document.documentElement;
+    const preset = PRESETS[state.preset] || PRESETS.liquid;
+    const alpha = (state.opacity / 100).toFixed(2);
+    const elevAlpha = Math.min(0.92, (state.opacity + 16) / 100).toFixed(2);
+    const cardAlpha = Math.max(0.12, (state.opacity - 14) / 100).toFixed(2);
+
+    root.style.setProperty('--blur', state.blur + 'px');
+    root.style.setProperty('--grain', (state.grain / 100).toFixed(3));
+    root.style.setProperty('--glass-rgb', state.light ? '246, 249, 255' : (preset.light ? '18, 22, 32' : preset.glassRgb));
+    root.style.setProperty('--glass-alpha', alpha);
+    root.style.setProperty('--glass-elevated-alpha', elevAlpha);
+    root.style.setProperty('--glass-card-alpha', cardAlpha);
+    root.style.setProperty('--radius-win', state.radius + 'px');
+    root.style.setProperty('--radius-dock', (state.radius + 2) + 'px');
+    root.style.setProperty('--radius-card', Math.max(10, state.radius - 2) + 'px');
+    root.style.setProperty('--accent', state.accentHex);
+    root.style.setProperty('--accent-rgb', state.accentRgb);
+
+    if (state.light) {
+      document.body.classList.add('light-glass');
+      root.style.setProperty('--text-primary', 'rgba(15, 23, 42, 0.94)');
+      root.style.setProperty('--text-secondary', 'rgba(30, 41, 59, 0.72)');
+      root.style.setProperty('--text-muted', 'rgba(51, 65, 85, 0.56)');
+      root.style.setProperty('--hover-bg', 'rgba(15, 23, 42, 0.06)');
+      root.style.setProperty('--active-bg', 'rgba(15, 23, 42, 0.11)');
+      root.style.setProperty('--divider', 'rgba(15, 23, 42, 0.11)');
+      document.getElementById('btn-daynight').innerHTML = '&#9728; Day';
+    } else {
+      document.body.classList.remove('light-glass');
+      root.style.setProperty('--text-primary', 'rgba(248, 250, 255, 0.96)');
+      root.style.setProperty('--text-secondary', 'rgba(220, 228, 245, 0.74)');
+      root.style.setProperty('--text-muted', 'rgba(195, 206, 228, 0.52)');
+      root.style.setProperty('--hover-bg', 'rgba(255, 255, 255, 0.09)');
+      root.style.setProperty('--active-bg', 'rgba(255, 255, 255, 0.15)');
+      root.style.setProperty('--divider', 'rgba(255, 255, 255, 0.11)');
+      document.getElementById('btn-daynight').innerHTML = '&#9789; Night';
+    }
+
+    document.getElementById('val-blur').textContent = state.blur + 'px';
+    document.getElementById('val-opacity').textContent = state.opacity + '%';
+    document.getElementById('val-grain').textContent = state.grain + '%';
+    document.getElementById('val-radius').textContent = state.radius + 'px';
+    document.getElementById('clock-mode-label').textContent =
+      `${preset.name} · ${state.gamingMode ? 'Gaming Low-Overhead' : 'Optical 3-Tier Depth'}`;
+    document.getElementById('term-preset-info').textContent =
+      `${preset.name} · Blur ${state.blur}px · Opacity ${state.opacity}% · Grain ${state.grain}% · Accent ${state.accentHex}`;
+  }
+
+  function applyPreset(key, silent) {
+    const p = PRESETS[key];
+    if (!p) return;
+    state.preset = key;
+    state.light = p.light;
+    state.blur = p.blur;
+    state.opacity = p.opacity;
+    state.grain = p.grain;
+    state.radius = p.radius;
+    state.accentHex = p.accentHex;
+    state.accentRgb = p.accentRgb;
+
+    document.getElementById('sl-blur').value = p.blur;
+    document.getElementById('sl-opacity').value = p.opacity;
+    document.getElementById('sl-grain').value = p.grain;
+    document.getElementById('sl-radius').value = p.radius;
+
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+    highlightSwatch(p.accentHex);
+    setTaskbarMode(p.taskbar, true);
+    if (!state.customWallpaper) setWallpaper(p.wallpaper, true);
+    syncCSSVars();
+    if (!silent) showToast(`Preset aktif: ${p.name}`);
+  }
+
+  function updateCustomVars() {
+    state.blur = +document.getElementById('sl-blur').value;
+    state.opacity = +document.getElementById('sl-opacity').value;
+    state.grain = +document.getElementById('sl-grain').value;
+    state.radius = +document.getElementById('sl-radius').value;
+    syncCSSVars();
+  }
+
+  function setTaskbarMode(mode, silent) {
+    state.taskbar = mode;
+    const wrap = document.getElementById('taskbar-wrap');
+    wrap.classList.remove('mode-dock', 'mode-split', 'mode-full');
+    wrap.classList.add('mode-' + mode);
+    document.getElementById('tb-full-left').style.display = mode === 'full' ? 'flex' : 'none';
+    document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.tb === mode));
+    syncCSSVars();
+    if (!silent) showToast(`Taskbar: ${mode === 'dock' ? 'Floating Dock' : mode === 'split' ? 'Split Pills' : 'Full Slim'}`);
+  }
+
+  function highlightSwatch(hex) {
+    document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.hex.toLowerCase() === hex.toLowerCase()));
+  }
+
+  function setAccent(el) {
+    state.accentHex = el.dataset.hex;
+    state.accentRgb = el.dataset.rgb;
+    highlightSwatch(state.accentHex);
+    syncCSSVars();
+  }
+
+  function toggleAutoTint(btn) {
+    btn.classList.toggle('on');
+    state.autoTint = btn.classList.contains('on');
+    document.getElementById('autotint-badge').textContent = state.autoTint ? 'Auto Sync ON' : 'Manual';
+    showToast(state.autoTint ? 'Auto-Tint dari Wallpaper aktif' : 'Auto-Tint dimatikan');
+  }
+
+  function setWallpaper(idx, silent) {
+    state.wallpaper = idx;
+    state.customWallpaper = false;
+    document.getElementById('custom-wallpaper').style.display = 'none';
+    drawWallpaper(idx);
+    document.querySelectorAll('.wp-thumb').forEach(t => t.classList.toggle('active', +t.dataset.wp === idx));
+    if (state.autoTint && WALLPAPERS[idx]?.autoAccent) {
+      state.accentHex = WALLPAPERS[idx].autoAccent.hex;
+      state.accentRgb = WALLPAPERS[idx].autoAccent.rgb;
+      highlightSwatch(state.accentHex);
+      syncCSSVars();
+    }
+    if (!silent) showToast(`Wallpaper: ${WALLPAPERS[idx].name}${state.autoTint ? ' (Auto-Tint)' : ''}`);
+  }
+
+  function cycleWallpaper() { setWallpaper((state.wallpaper + 1) % WALLPAPERS.length); }
+
+  function handleWallpaperUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = document.getElementById('custom-wallpaper');
+      img.onload = () => {
+        if (state.autoTint) {
+          const dom = extractDominantAccent(img);
+          if (dom) {
+            state.accentHex = dom.hex;
+            state.accentRgb = dom.rgb;
+            highlightSwatch(dom.hex);
+            syncCSSVars();
+            showToast(`Wallpaper dimuat · Auto-Tint ${dom.hex}`);
+            return;
+          }
+        }
+        showToast('Wallpaper pribadi dimuat!');
+      };
+      img.src = ev.target.result;
+      img.style.display = 'block';
+      state.customWallpaper = true;
+      document.querySelectorAll('.wp-thumb').forEach(t => t.classList.remove('active'));
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* ================= SMART MODES ================= */
+  function toggleDayNight() {
+    if (state.light) {
+      applyPreset('liquid', true);
+      showToast('Night Mode: Liquid Glass (Dark)');
+    } else {
+      applyPreset('frosted', true);
+      showToast('Day Mode: Frosted Mist (Light)');
+    }
+  }
+
+  function toggleGamingMode() {
+    state.gamingMode = !state.gamingMode;
+    document.body.classList.toggle('gaming-mode', state.gamingMode);
+    document.getElementById('sw-gaming').classList.toggle('on', state.gamingMode);
+    document.getElementById('qs-gaming').classList.toggle('active', state.gamingMode);
+    document.getElementById('card-gaming').classList.toggle('active-mode', state.gamingMode);
+    document.getElementById('sys-power-badge').textContent = state.gamingMode ? 'RTX Boost · Low Blur' : 'Silent · 144Hz';
+    document.getElementById('top-status-text').innerHTML = state.gamingMode
+      ? '<strong>Gaming Mode</strong> · Blur Minimal · 0% Overlay Lag'
+      : '<strong>Glass Studio v2</strong> · Win11 26H2 · 144Hz';
+    syncCSSVars();
+    showToast(state.gamingMode ? 'Auto Gaming Mode: Blur dikurangi, RTX 4070 fokus penuh' : 'Gaming Mode selesai: Glass penuh aktif lagi');
+  }
+
+  function setPresentationMode(on) {
+    state.presentation = on;
+    document.body.classList.toggle('presentation-mode', on);
+    document.getElementById('sw-present').classList.toggle('on', on);
+    document.getElementById('qs-present').classList.toggle('active', on);
+    document.getElementById('card-present').classList.toggle('active-mode', on);
+    if (on) {
+      toggleCustomizer(false);
+      showToast('Presentation Mode aktif — desktop bersih untuk share screen');
+    } else {
+      showToast('Presentation Mode dimatikan');
+    }
+  }
+
+  function toggleMinimalCursor(btn) {
+    btn.classList.toggle('on');
+    document.body.classList.toggle('minimal-cursor', btn.classList.contains('on'));
+    showToast(btn.classList.contains('on') ? 'Minimal Sharp Cursor aktif' : 'Kursor standar');
+  }
+
+  function toggleNotesWidget(btn) {
+    btn.classList.toggle('on');
+    document.getElementById('w-notes').classList.toggle('hidden-widget', !btn.classList.contains('on'));
+  }
+
+  function saveNote() {
+    const val = document.getElementById('note-area').value;
+    localStorage.setItem('win11_glass_note', val);
+    const st = document.getElementById('note-status');
+    st.textContent = 'Saving...';
+    clearTimeout(window._noteT);
+    window._noteT = setTimeout(() => st.textContent = 'Auto-saved', 450);
+  }
+
+  /* ================= FLOATING GLASS LAUNCHER (SPOTLIGHT) ================= */
+  const SPOT_COMMANDS = [
+    { title: 'Open File Explorer', sub: 'Deep Glass Explorer Window', icon: '&#128193;', keys: 'explorer files folder', run: () => openWindow('win-explorer') },
+    { title: 'Open Windows Terminal', sub: 'PowerShell Acrylic Glass', icon: '&gt;_', keys: 'terminal powershell cmd', run: () => openWindow('win-terminal') },
+    { title: 'Open Glass Theme Studio', sub: 'Atur preset, blur, taskbar & mode', icon: '&#10022;', keys: 'studio theme settings config', run: () => toggleCustomizer(true) },
+    { title: 'Preset: Liquid Glass (Obsidian)', sub: 'Dark glass · Floating Dock', icon: '&#9789;', keys: 'liquid dark obsidian night', run: () => applyPreset('liquid') },
+    { title: 'Preset: Frosted Mist (Light)', sub: 'Airy light glass untuk siang hari', icon: '&#9728;', keys: 'frosted light day mist', run: () => applyPreset('frosted') },
+    { title: 'Preset: Obsidian Mica (Coding)', sub: 'Blur tebal · Full Slim taskbar', icon: '&#9635;', keys: 'mica coding stealth focus', run: () => applyPreset('mica') },
+    { title: 'Preset: Clear Prism (Aurora)', sub: 'Ultra-clear glass · Split Pills', icon: '&#9672;', keys: 'aurora clear prism split', run: () => applyPreset('aurora') },
+    { title: 'Toggle Auto Gaming Mode', sub: 'Kurangi blur agar RTX 4070 maksimal', icon: '&#9889;', keys: 'gaming rtx battery performance', run: () => toggleGamingMode() },
+    { title: 'Toggle Presentation Mode', sub: 'Sembunyikan widget & ikon untuk meeting', icon: '&#128421;', keys: 'presentation share screen hide clean', run: () => setPresentationMode(!state.presentation) },
+    { title: 'Next Wallpaper + Auto-Tint', sub: 'Ganti backdrop dan samakan warna otomatis', icon: '&#127912;', keys: 'wallpaper background tint', run: () => cycleWallpaper() },
+    { title: 'Reset ke Standar', sub: 'Kembalikan setelan default Liquid Glass', icon: '&#8634;', keys: 'reset default restore', run: () => resetDefault() }
+  ];
+
+  let spotFiltered = [];
+  let spotSel = 0;
+
+  function openSpotlight() {
+    toggleStartMenu(false);
+    toggleQuickSettings(false);
+    document.getElementById('spotlight-backdrop').classList.add('open');
+    const inp = document.getElementById('spot-input');
+    inp.value = '';
+    spotSel = 0;
+    renderSpotlight();
+    setTimeout(() => inp.focus(), 60);
+  }
+
+  function closeSpotlight() {
+    document.getElementById('spotlight-backdrop').classList.remove('open');
+  }
+
+  function tryCalc(expr) {
+    const clean = expr.trim();
+    if (!/^[0-9+\-*/().\s%]+$/.test(clean) || !/[0-9]/.test(clean) || !/[+\-*/%]/.test(clean)) return null;
+    try {
+      const val = Function('"use strict";return (' + clean + ')')();
+      if (typeof val === 'number' && Number.isFinite(val)) return Number(val.toFixed(6));
+    } catch {}
+    return null;
+  }
+
+  function renderSpotlight() {
+    const q = document.getElementById('spot-input').value.trim();
+    const qLow = q.toLowerCase();
+    spotFiltered = [];
+
+    const calcVal = tryCalc(q);
+    if (calcVal !== null) {
+      spotFiltered.push({
+        title: `= ${calcVal}`,
+        sub: `Kalkulator Cepat · Klik Enter untuk salin hasil (${q})`,
+        icon: '=',
+        run: () => { navigator.clipboard?.writeText(String(calcVal)); showToast(`Hasil ${calcVal} disalin!`); }
+      });
+    }
+
+    SPOT_COMMANDS.forEach(c => {
+      if (!qLow || c.title.toLowerCase().includes(qLow) || c.sub.toLowerCase().includes(qLow) || c.keys.includes(qLow)) {
+        spotFiltered.push(c);
+      }
+    });
+
+    if (spotSel >= spotFiltered.length) spotSel = 0;
+    const box = document.getElementById('spot-results');
+    box.innerHTML = spotFiltered.length
+      ? spotFiltered.slice(0, 7).map((item, i) => `
+          <div class="spot-item ${i === spotSel ? 'selected' : ''}" onclick="execSpot(${i})">
+            <div class="spot-item-left">
+              <div class="spot-icon">${item.icon}</div>
+              <div>
+                <div class="spot-title">${item.title}</div>
+                <div class="spot-sub">${item.sub}</div>
+              </div>
+            </div>
+            <span class="kbd">Enter</span>
+          </div>`).join('')
+      : `<div style="padding:18px;text-align:center;font-size:12px;color:var(--text-muted)">Tidak ditemukan. Coba ketik "frosted", "gaming", atau "1920/16*9"</div>`;
+  }
+
+  function execSpot(idx) {
+    const item = spotFiltered[idx];
+    closeSpotlight();
+    if (item) item.run();
+  }
+
+  function handleSpotKey(e) {
+    if (e.key === 'Escape') { closeSpotlight(); return; }
+    if (e.key === 'ArrowDown') { e.preventDefault(); spotSel = (spotSel + 1) % Math.max(1, Math.min(7, spotFiltered.length)); renderSpotlight(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); const len = Math.max(1, Math.min(7, spotFiltered.length)); spotSel = (spotSel - 1 + len) % len; renderSpotlight(); }
+    if (e.key === 'Enter' && spotFiltered[spotSel]) { e.preventDefault(); execSpot(spotSel); }
+  }
+
+  /* ================= SAVED PROFILES (LOCALSTORAGE) ================= */
+  const DEFAULT_PROFILES = [
+    { name: 'Liquid Glass Harian', preset: 'liquid', blur: 24, opacity: 46, grain: 3.5, radius: 16, taskbar: 'dock', accentHex: '#6da3ff', accentRgb: '109, 163, 255', light: false, wallpaper: 0 },
+    { name: 'Coding Stealth', preset: 'mica', blur: 34, opacity: 68, grain: 2.0, radius: 12, taskbar: 'full', accentHex: '#6da3ff', accentRgb: '109, 163, 255', light: false, wallpaper: 4 },
+    { name: 'Siang Minimal Light', preset: 'frosted', blur: 28, opacity: 56, grain: 2.5, radius: 18, taskbar: 'dock', accentHex: '#3f61a8', accentRgb: '63, 97, 168', light: true, wallpaper: 2 }
+  ];
+
+  function loadProfiles() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('win11_glass_profiles') || 'null');
+      return Array.isArray(saved) && saved.length ? saved : DEFAULT_PROFILES;
+    } catch { return DEFAULT_PROFILES; }
+  }
+
+  function renderProfiles() {
+    const list = loadProfiles();
+    document.getElementById('profiles-list').innerHTML = list.map((p, i) => `
+      <div class="profile-chip" onclick="applySavedProfile(${i})">
+        <div>
+          <div style="font-weight:600;">${p.name}</div>
+          <div style="font-size:10px;color:var(--text-muted)">Blur ${p.blur}px · Opacity ${p.opacity}% · ${p.taskbar}</div>
+        </div>
+        <span class="pill-btn">Load</span>
+      </div>
+    `).join('');
+  }
+
+  function saveCurrentProfile() {
+    const name = prompt('Nama profil baru (misal: Malam Santai):', 'Custom Glass ' + (loadProfiles().length + 1));
+    if (!name) return;
+    const list = loadProfiles();
+    list.unshift({
+      name: name.trim(),
+      preset: state.preset,
+      blur: state.blur, opacity: state.opacity, grain: state.grain, radius: state.radius,
+      taskbar: state.taskbar, accentHex: state.accentHex, accentRgb: state.accentRgb,
+      light: state.light, wallpaper: state.wallpaper
+    });
+    localStorage.setItem('win11_glass_profiles', JSON.stringify(list.slice(0, 8)));
+    renderProfiles();
+    showToast(`Profil "${name.trim()}" disimpan!`);
+  }
+
+  function applySavedProfile(idx) {
+    const p = loadProfiles()[idx];
+    if (!p) return;
+    state.preset = p.preset; state.light = p.light;
+    state.blur = p.blur; state.opacity = p.opacity; state.grain = p.grain; state.radius = p.radius;
+    state.accentHex = p.accentHex; state.accentRgb = p.accentRgb;
+    document.getElementById('sl-blur').value = p.blur;
+    document.getElementById('sl-opacity').value = p.opacity;
+    document.getElementById('sl-grain').value = p.grain;
+    document.getElementById('sl-radius').value = p.radius;
+    highlightSwatch(p.accentHex);
+    setTaskbarMode(p.taskbar, true);
+    setWallpaper(p.wallpaper, true);
+    syncCSSVars();
+    showToast(`Profil dimuat: ${p.name}`);
+  }
+
+  function resetDefault() {
+    if (state.gamingMode) toggleGamingMode();
+    if (state.presentation) setPresentationMode(false);
+    applyPreset('liquid', true);
+    showToast('Semua setelan dikembalikan ke default Liquid Glass');
+  }
+
+  /* ================= STUDIO TABS & EXPLORER ================= */
+  function switchStudioTab(tab) {
+    document.querySelectorAll('.studio-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + tab));
+  }
+
+  const FOLDERS = {
+    Home: [
+      { name: 'Documents', sub: '24 files', type: 'folder' },
+      { name: 'Downloads', sub: '18 files', type: 'folder' },
+      { name: 'Projects', sub: 'Workspace', type: 'folder' },
+      { name: 'Themes', sub: 'Active Modules', type: 'folder' },
+      { name: 'GlassStudio.json', sub: '5 KB · Profile', type: 'code' },
+      { name: 'QuickNotes.md', sub: 'Synced Widget', type: 'doc' }
+    ],
+    Desktop: [
+      { name: 'Clean Desktop', sub: 'Icons hidden', type: 'doc' },
+      { name: 'GlassStudio.lnk', sub: 'Native App', type: 'code' }
+    ],
+    Downloads: [
+      { name: 'windhawk_setup.exe', sub: 'Shell Styler', type: 'code' },
+      { name: 'DWMBlurGlass.zip', sub: 'Window Blur', type: 'code' },
+      { name: 'Rainmeter.exe', sub: 'Light Widgets', type: 'code' },
+      { name: 'NilesoftShell.msi', sub: 'Glass Context', type: 'code' }
+    ],
+    Projects: [
+      { name: 'windows-glass-theme', sub: 'Studio App', type: 'folder' },
+      { name: 'auto-tint-bridge.ps1', sub: 'Wallpaper Sync', type: 'code' },
+      { name: 'gaming-watchdog.ps1', sub: 'RTX Auto-Mode', type: 'code' }
+    ],
+    Themes: [
+      { name: 'Taskbar_Styler', sub: 'WindhawkBlur', type: 'code' },
+      { name: 'StartMenu_Glass', sub: 'Tier 3 Blur', type: 'code' },
+      { name: 'Explorer_Mica', sub: 'Tier 2 Blur', type: 'code' },
+      { name: 'Nilesoft_Menu', sub: 'Right-Click', type: 'code' }
+    ]
+  };
+
+  function iconForType(type) {
+    if (type === 'folder') return `<svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.67c.66 0 1.3.26 1.77.73l1.33 1.27H18.5A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11Z" fill="var(--accent)" fill-opacity="0.82"/></svg>`;
+    if (type === 'code') return `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m9 10-2 2 2 2M15 10l2 2-2 2M13 9l-2 6"/></svg>`;
+    return `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.85"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>`;
+  }
+
+  function selectExplorerFolder(name) {
+    state.folder = name;
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.toggle('active', i.dataset.folder === name));
+    document.getElementById('tab-label').textContent = name;
+    document.getElementById('crumb-current').textContent = name;
+    document.getElementById('folder-heading').textContent = name;
+    renderExplorer();
+  }
+
+  function renderExplorer() {
+    const q = (document.getElementById('explorer-search').value || '').toLowerCase();
+    const items = (FOLDERS[state.folder] || []).filter(i => i.name.toLowerCase().includes(q));
+    document.getElementById('explorer-grid').innerHTML = items.map(item => `
+      <div class="file-card" onclick="handleFileClick(this, '${item.name}', '${item.type}')">
+        ${iconForType(item.type)}
+        <div class="file-name">${item.name}</div>
+        <div class="file-sub">${item.sub}</div>
+      </div>`).join('');
+    document.getElementById('status-count').textContent = `${items.length} items`;
+  }
+
+  function handleFileClick(el, name, type) {
+    document.querySelectorAll('.file-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    if (type === 'folder' && FOLDERS[name]) selectExplorerFolder(name);
+  }
+
+  /* ================= START MENU & WINDOWS ================= */
+  const START_APPS = [
+    { name: 'Explorer', color: '#f59e0b', glyph: '&#128193;', action: () => openWindow('win-explorer') },
+    { name: 'Terminal', color: '#3b82f6', glyph: '&gt;_', action: () => openWindow('win-terminal') },
+    { name: 'Theme Studio', color: '#8b5cf6', glyph: '&#10022;', action: () => toggleCustomizer(true) },
+    { name: 'Launcher', color: '#06b6d4', glyph: '&#128269;', action: () => openSpotlight() },
+    { name: 'Gaming Mode', color: '#22c55e', glyph: '&#9889;', action: () => toggleGamingMode() },
+    { name: 'Present Mode', color: '#ec4899', glyph: '&#128421;', action: () => setPresentationMode(!state.presentation) },
+    { name: 'Windhawk', color: '#0ea5e9', glyph: '&#9881;', action: () => showToast('Windhawk — Modular Taskbar/Start/Explorer') },
+    { name: 'BlurGlass', color: '#10b981', glyph: '&#9672;', action: () => showToast('DWMBlurGlass — Global Window Glass') },
+    { name: 'Rainmeter', color: '#a855f7', glyph: '&#9719;', action: () => showToast('Rainmeter — Clock, Telemetry, Media & Notes') },
+    { name: 'Nilesoft', color: '#f97316', glyph: '&#9776;', action: () => showToast('Klik kanan desktop untuk coba menu Nilesoft Glass') },
+    { name: 'VS Code', color: '#2563eb', glyph: '{}', action: () => showToast('VS Code bisa ikut diselaraskan temanya') },
+    { name: 'Day/Night', color: '#eab308', glyph: '&#9789;', action: () => toggleDayNight() }
+  ];
+
+  function filterStartApps() {
+    const q = (document.getElementById('start-search').value || '').toLowerCase();
+    const list = START_APPS.filter(a => a.name.toLowerCase().includes(q));
+    document.getElementById('pinned-grid').innerHTML = list.map(a => `
+      <div class="app-tile" onclick="runStartApp('${a.name}')">
+        <div class="app-tile-icon" style="background:${a.color}33;border:1px solid ${a.color}66;color:${a.color};font-family:var(--font-mono);font-size:15px;">${a.glyph}</div>
+        <span>${a.name}</span>
+      </div>`).join('');
+  }
+
+  function runStartApp(name) {
+    const app = START_APPS.find(a => a.name === name);
+    toggleStartMenu(false);
+    if (app) app.action();
+  }
+
+  function focusWindow(id) {
+    const win = document.getElementById(id);
+    if (!win) return;
+    state.zTop++;
+    win.style.zIndex = state.zTop;
+  }
+  function openWindow(id) { document.getElementById(id).classList.remove('minimized'); focusWindow(id); syncWindowIndicators(); }
+  function minimizeWindow(id) { document.getElementById(id).classList.add('minimized'); syncWindowIndicators(); }
+  function maximizeWindow(id) { document.getElementById(id).classList.toggle('maximized'); focusWindow(id); }
+  function toggleWindow(id) { const w = document.getElementById(id); w.classList.contains('minimized') ? openWindow(id) : minimizeWindow(id); }
+  function toggleWinSwitch(id) { toggleWindow(id); }
+
+  function syncWindowIndicators() {
+    const expOpen = !document.getElementById('win-explorer').classList.contains('minimized');
+    const termOpen = !document.getElementById('win-terminal').classList.contains('minimized');
+    document.getElementById('tb-explorer').classList.toggle('active', expOpen);
+    document.getElementById('tb-explorer').classList.toggle('running', expOpen);
+    document.getElementById('sw-explorer').classList.toggle('on', expOpen);
+    document.getElementById('tb-terminal').classList.toggle('active', termOpen);
+    document.getElementById('tb-terminal').classList.toggle('running', termOpen);
+    document.getElementById('sw-terminal').classList.toggle('on', termOpen);
+  }
+
+  function setupDragging() {
+    let dragEl = null, startX = 0, startY = 0, origL = 0, origT = 0;
+    document.addEventListener('mousedown', e => {
+      if (e.target.closest('button, input, textarea, .win-tab')) return;
+      const titlebar = e.target.closest('[data-drag-target]');
+      const widget = e.target.closest('[data-draggable="true"]');
+      if (titlebar) {
+        dragEl = document.getElementById(titlebar.dataset.dragTarget);
+        if (dragEl.classList.contains('maximized')) return;
+        focusWindow(dragEl.id);
+      } else if (widget) {
+        dragEl = widget;
+      } else return;
+      const rect = dragEl.getBoundingClientRect();
+      startX = e.clientX; startY = e.clientY;
+      origL = rect.left; origT = rect.top;
+      dragEl.style.right = 'auto';
+      dragEl.style.left = origL + 'px';
+      dragEl.style.top = origT + 'px';
+    });
+    document.addEventListener('mousemove', e => {
+      if (!dragEl) return;
+      dragEl.style.left = Math.max(8, Math.min(window.innerWidth - 100, origL + (e.clientX - startX))) + 'px';
+      dragEl.style.top = Math.max(8, Math.min(window.innerHeight - 100, origT + (e.clientY - startY))) + 'px';
+    });
+    document.addEventListener('mouseup', () => { dragEl = null; });
+  }
+
+  function toggleStartMenu(force) {
+    const menu = document.getElementById('start-menu');
+    document.getElementById('quick-settings').classList.remove('open');
+    const willOpen = typeof force === 'boolean' ? force : !menu.classList.contains('open');
+    menu.classList.toggle('open', willOpen);
+    document.getElementById('tb-start').classList.toggle('active', willOpen);
+    if (willOpen) setTimeout(() => document.getElementById('start-search').focus(), 80);
+  }
+
+  function toggleQuickSettings(force) {
+    const qs = document.getElementById('quick-settings');
+    document.getElementById('start-menu').classList.remove('open');
+    document.getElementById('tb-start').classList.remove('active');
+    const willOpen = typeof force === 'boolean' ? force : !qs.classList.contains('open');
+    qs.classList.toggle('open', willOpen);
+  }
+
+  function toggleCustomizer(force) {
+    const panel = document.getElementById('customizer');
+    const willOpen = typeof force === 'boolean' ? force : panel.classList.contains('collapsed');
+    panel.classList.toggle('collapsed', !willOpen);
+    document.getElementById('tb-studio').classList.toggle('active', willOpen);
+  }
+
+  function toggleWidgets(btn) {
+    btn.classList.toggle('on');
+    const show = btn.classList.contains('on');
+    ['w-clock', 'w-sys', 'w-music'].forEach(id => document.getElementById(id).classList.toggle('hidden-widget', !show));
+  }
+
+  function toggleDesktopIcons(btn) {
+    btn.classList.toggle('on');
+    document.getElementById('desktop-icons').classList.toggle('visible', btn.classList.contains('on'));
+  }
+
+  function toggleQuickBlur(btn) {
+    btn.classList.toggle('active');
+    const enabled = btn.classList.contains('active');
+    document.documentElement.style.setProperty('--blur', enabled ? state.blur + 'px' : '0px');
+    showToast(enabled ? 'Glass Blur aktif' : 'Glass Blur dimatikan (perbandingan)');
+  }
+
+  function setBrightness(val) {
+    document.documentElement.style.setProperty('--brightness', (val / 100).toFixed(2));
+    document.getElementById('qs-bright-val').textContent = val + '%';
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  }
+
+  /* ================= MEDIA & TELEMETRY ================= */
+  const TRACKS = [
+    { title: 'Midnight Glass', artist: 'Windows Media Session · Spotify', time: '01:42 / 03:28' },
+    { title: 'Frosted Horizon', artist: 'YouTube Music · Lo-Fi', time: '02:08 / 04:15' },
+    { title: 'Clear Skies 144Hz', artist: 'Ambient Piano · Focus', time: '00:54 / 03:02' }
+  ];
+  let trackIdx = 0, playing = true;
+  function switchTrack(dir) {
+    trackIdx = (trackIdx + dir + TRACKS.length) % TRACKS.length;
+    const t = TRACKS[trackIdx];
+    document.getElementById('track-title').textContent = t.title;
+    document.getElementById('track-artist').textContent = t.artist;
+    document.getElementById('track-time').textContent = t.time;
+  }
+  function togglePlay() {
+    playing = !playing;
+    document.getElementById('album-art').classList.toggle('paused', !playing);
+    document.getElementById('icon-play').innerHTML = playing
+      ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+    const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const timeStr = `${hh}:${mm}`;
+    document.getElementById('hero-clock').textContent = timeStr;
+    document.getElementById('hero-date').textContent = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]}`;
+    document.querySelectorAll('.tb-clock-time').forEach(el => el.textContent = timeStr);
+    const shortDate = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
+    document.querySelectorAll('.tb-clock-date').forEach(el => el.textContent = shortDate);
+  }
+
+  function pulseStats() {
+    const cpu = 9 + Math.floor(Math.random() * 11);
+    const cpuT = 44 + Math.floor(Math.random() * 6);
+    const gpu = state.gamingMode ? 0 : (2 + Math.floor(Math.random() * 3));
+    const gpuT = 39 + Math.floor(Math.random() * 4);
+    const ram = (8.8 + Math.random() * 1.3).toFixed(1);
+    document.getElementById('cpu-val').textContent = `${cpu}% · ${cpuT}°C`;
+    document.getElementById('cpu-bar').style.width = cpu + '%';
+    document.getElementById('gpu-val').textContent = `${gpu}% · ${gpuT}°C`;
+    document.getElementById('gpu-bar').style.width = Math.max(2, gpu * 2) + '%';
+    document.getElementById('ram-val').textContent = ram + ' GB';
+    document.getElementById('ram-bar').style.width = Math.round((ram / 31.3) * 100) + '%';
+  }
+
+  function copyThemeSpec() {
+    const presetName = (PRESETS[state.preset] || PRESETS.liquid).name;
+    const spec = [
+      `Preset: ${presetName}`,
+      `Mode: ${state.light ? 'Light' : 'Dark'}`,
+      `Blur: ${state.blur}px`,
+      `Opacity: ${state.opacity}%`,
+      `Grain: ${state.grain}%`,
+      `Radius: ${state.radius}px`,
+      `Taskbar: ${state.taskbar}`,
+      `Accent: ${state.accentHex}`,
+      `AutoTint: ${state.autoTint ? 'ON' : 'OFF'}`,
+      `Features: ThemeStudioApp + Spotlight + GamingAutoMode + PresentationMode + QuickNotes`
+    ].join(' | ');
+    navigator.clipboard?.writeText(spec).then(() => showToast('Config Spec disalin! Paste ke chat untuk mulai pasang.')).catch(() => showToast(spec));
+  }
+
+  /* ================= CONTEXT MENU, TOAST & SHORTCUTS ================= */
+  const ctxMenu = document.getElementById('context-menu');
+  function hideContextMenu() { ctxMenu.style.display = 'none'; }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2700);
+  }
+
+  document.getElementById('desktop-stage').addEventListener('contextmenu', e => {
+    if (e.target.closest('.app-window, #customizer, #start-menu, #quick-settings, #taskbar-wrap, #spotlight-box')) return;
+    e.preventDefault();
+    ctxMenu.style.display = 'block';
+    ctxMenu.style.left = Math.min(e.clientX, window.innerWidth - 252) + 'px';
+    ctxMenu.style.top = Math.min(e.clientY, window.innerHeight - 260) + 'px';
+  });
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#context-menu')) hideContextMenu();
+    if (!e.target.closest('#start-menu, #tb-start')) toggleStartMenu(false);
+    if (!e.target.closest('#quick-settings, .tb-tray, .tb-tray-split')) toggleQuickSettings(false);
+  });
+
+  document.addEventListener('keydown', e => {
+    // Alt + Space -> Floating Glass Launcher
+    if (e.altKey && e.code === 'Space') {
+      e.preventDefault();
+      const open = document.getElementById('spotlight-backdrop').classList.contains('open');
+      open ? closeSpotlight() : openSpotlight();
+    }
+    // Ctrl + Shift + P -> Presentation Mode
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'p') {
+      e.preventDefault();
+      setPresentationMode(!state.presentation);
+    }
+    if (e.key === 'Escape') {
+      closeSpotlight();
+      if (state.presentation) setPresentationMode(false);
+    }
+  });
+
+  document.getElementById('btn-toggle-cust').addEventListener('click', () => toggleCustomizer());
+  document.getElementById('btn-close-cust').addEventListener('click', () => toggleCustomizer(false));
+  document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+  window.addEventListener('resize', () => { if (!state.customWallpaper) drawWallpaper(state.wallpaper); });
+
+  /* ================= INIT ================= */
+  document.getElementById('note-area').value =
+    localStorage.getItem('win11_glass_note') || '- Cek preset Liquid Glass & Frosted Mist\n- Coba tekan Alt + Space untuk Glass Launcher\n- Upload wallpaper sendiri untuk tes Auto-Tint';
+  drawWallpaper(0);
+  syncCSSVars();
+  renderExplorer();
+  filterStartApps();
+  renderProfiles();
+  setupDragging();
+  updateClock();
+  setInterval(updateClock, 15000);
+  setInterval(pulseStats, 3000);
+</script>
+</body>
+</html>

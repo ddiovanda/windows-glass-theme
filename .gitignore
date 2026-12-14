@@ -1,0 +1,28 @@
+# Build artifacts
+bin/
+obj/
+GlassSuite/bin/
+GlassSuite/obj/
+*.exe
+*.dll
+*.pdb
+*.user
+
+# Local runtime state & personal backup (never commit personal PC config)
+backup/
+glass-config.json
+glass-profiles.json
+QuickNotes.txt
+*.log
+
+# Legacy prototype scripts (excluded from pure C# repo)
+Uninstall-ThirdParty.ps1
+scripts/apply-windhawk.ps1
+scripts/gaming-watchdog.ps1
+scripts/windows-bridge.ps1
+
+# OS & IDE
+.vs/
+.vscode/
+Thumbs.db
+desktop.ini
